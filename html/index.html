@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wmanager</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--tx:#111820;--mu:#5a6472;--ac:#0a7ea4;--ok:#2f855a;--no:#c53030}
+  @media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1c222b;--tx:#e6e9ee;--mu:#93a0b1;--ac:#38bdf8;--ok:#68d391;--no:#fc8181}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,sans-serif}
+  header{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--mu)}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header .fw{font-size:12px;color:var(--mu)}
+  main{padding:14px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));max-width:980px;margin:0 auto}
+  .card{background:var(--card);border-radius:10px;padding:14px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:0 0 10px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}
+  .row span:first-child{color:var(--mu)}
+  .val{font-variant-numeric:tabular-nums}
+  .on{color:var(--ok)} .off{color:var(--no)}
+  .bar{height:6px;border-radius:3px;background:var(--mu);opacity:.25;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:var(--ac);opacity:1;width:0}
+  button,a.btn{font:inherit;border:0;border-radius:7px;padding:9px 12px;background:var(--ac);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+  button.ghost{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  pre{background:var(--bg);border-radius:7px;padding:10px;font-size:12px;overflow:auto;max-height:220px;margin:0}
+  #msg{font-size:13px;color:var(--mu);min-height:18px}
+  footer{padding:14px;text-align:center;font-size:12px;color:var(--mu)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="name">Wmanager</h1>
+    <div class="fw" id="sub">loading...</div>
+  </div>
+  <div class="btns">
+    <a class="btn" href="/brd">Board</a>
+    <a class="btn ghost" href="/wifi/edit_ap">WiFi</a>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Device</h2>
+    <div class="row"><span>SSID</span><b class="val" id="ssid">-</b></div>
+    <div class="row"><span>IP</span><b class="val" id="ip">-</b></div>
+    <div class="row"><span>Module</span><b class="val" id="modul">-</b></div>
+    <div class="row"><span>Board</span><b class="val" id="brd">-</b></div>
+    <div class="row"><span>Uptime</span><b class="val" id="up">-</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Signal</h2>
+    <div class="row"><span>RSSI</span><b class="val" id="rssi">-</b></div>
+    <div class="bar"><i id="ql"></i></div>
+    <div class="row"><span>Quality</span><b class="val" id="qlt">-</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Memory</h2>
+    <div class="row"><span>Free RAM</span><b class="val" id="ram">-</b></div>
+    <div class="row"><span>Largest block</span><b class="val" id="blk">-</b></div>
+    <div class="row"><span>Fragmentation</span><b class="val" id="frag">-</b></div>
+    <div class="row"><span>Flash</span><b class="val" id="flash">-</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Services</h2>
+    <div class="row"><span>WiFi</span><b class="val" id="s-wifi">-</b></div>
+    <div class="row"><span>MQTT</span><b class="val" id="s-mqtt">-</b></div>
+    <div class="row"><span>mDNS</span><b class="val" id="s-mdns">-</b></div>
+    <div class="row"><span>UDP</span><b class="val" id="s-udp">-</b></div>
+    <div class="row"><span>WebSocket</span><b class="val" id="s-ws">-</b></div>
+    <div class="row"><span>OTA</span><b class="val" id="s-ota">-</b></div>
+  </section>
+
+  <section class="card">
+    <h2>UDP</h2>
+    <div class="row"><span>Mode</span><b class="val" id="udp-mode">-</b></div>
+    <div class="row"><span>Port</span><b class="val" id="udp-port">-</b></div>
+    <div class="btns" style="margin-top:10px">
+      <button onclick="udpSet(2)">Master</button>
+      <button onclick="udpSet(1)">Slave</button>
+      <button class="ghost" onclick="udpSet(0)">Off</button>
+      <button class="ghost" onclick="discover()">Discover</button>
+    </div>
+    <pre id="devices" style="margin-top:10px">no scan yet</pre>
+  </section>
+
+  <section class="card">
+    <h2>Clients</h2>
+    <pre id="clients">-</pre>
+  </section>
+
+  <section class="card">
+    <h2>Commands</h2>
+    <div class="btns">
+      <button class="ghost" onclick="cmd('rbt')">Reboot</button>
+      <button class="ghost" onclick="scan('wifi')">Scan WiFi</button>
+      <button class="ghost" onclick="scan('i2c')">Scan I2C</button>
+    </div>
+    <pre id="out" style="margin-top:10px">-</pre>
+  </section>
+</main>
+
+<footer><span id="msg"></span></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+const onoff = (id, v) => { const e = $(id); if (!e) return; e.textContent = v ? 'on' : 'off'; e.className = 'val ' + (v ? 'on' : 'off'); };
+const msg = t => { set('msg', t); if (t) setTimeout(() => { if ($('msg').textContent === t) set('msg', ''); }, 4000); };
+
+function draw(d) {
+  const i = d.info || {}, c = d.conn || {}, s = d.services || {}, u = d.udp || {};
+  set('name', i.name || 'Wmanager');
+  set('sub', (i.fw || '?') + '  ·  ' + (i.brd || '?') + '  ·  ' + (i.chipmodel || i.SDK || ''));
+  set('ssid', i.ssid || '-');
+  set('ip', i.ip || '-');
+  set('modul', (i.modul || '?') + ' / ' + (i.sub_modul || '?'));
+  set('brd', i.brd || '-');
+  set('up', i.up || '-');
+  set('rssi', (i.rssi !== undefined ? i.rssi + ' dBm' : '-'));
+  const q = i.rssi_ql || 0;
+  set('qlt', q + ' %');
+  $('ql').style.width = q + '%';
+  set('ram', i.ram_free_str || '-');
+  set('blk', i.heap_max_block !== undefined ? i.heap_max_block + ' B' : '-');
+  set('frag', i.heap_frag !== undefined ? i.heap_frag + ' %' : '-');
+  set('flash', i.flash || '-');
+  onoff('s-wifi', c.HTTP);
+  onoff('s-mqtt', c.MQTT);
+  onoff('s-mdns', c.MDNS);
+  onoff('s-udp', c.UDP);
+  onoff('s-ws', s.WS);
+  onoff('s-ota', s.OTA);
+  set('udp-mode', u.mode || '-');
+  set('udp-port', u.port !== undefined ? u.port : '-');
+  set('clients', JSON.stringify(d.clients || {}, null, 1));
+}
+
+async function refresh() {
+  try {
+    const r = await fetch('/esp/info', {cache: 'no-store'});
+    draw(await r.json());
+  } catch (e) { msg('device not answering'); }
+}
+
+async function cmd(what) {
+  try {
+    const r = await fetch('/esp/cmd', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: what + '=1'});
+    msg(await r.text());
+  } catch (e) { msg('command failed'); }
+}
+
+async function scan(kind) {
+  set('out', 'scanning...');
+  try {
+    const r = await fetch('/scan/' + kind, {cache: 'no-store'});
+    const t = await r.text();
+    set('out', t.length > 4000 ? t.slice(0, 4000) + ' ...' : t);
+  } catch (e) { set('out', 'scan failed'); }
+}
+
+async function udpSet(mode) {
+  try {
+    const r = await fetch('/udp/set?mode=' + mode);
+    msg(await r.text());
+    refresh();
+  } catch (e) { msg('udp set failed'); }
+}
+
+async function discover() {
+  set('devices', 'searching...');
+  try {
+    await fetch('/udp/discover');
+    setTimeout(async () => {
+      const r = await fetch('/udp/devices', {cache: 'no-store'});
+      const list = await r.json();
+      set('devices', list.length ? list.map(d => d.ip + '  ' + d.type + '  (' + d.mode + ')').join('\n') : 'no devices found');
+    }, 3000);
+  } catch (e) { set('devices', 'discovery failed'); }
+}
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
